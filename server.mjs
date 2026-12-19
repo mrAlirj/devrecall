@@ -1,4 +1,4 @@
-import { generate } from './generator.mjs'
+import { generate, explain } from './generator.mjs'
 import express from 'express'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
@@ -120,7 +120,7 @@ export function createApp(filename) {
     res.json({ enabled: Boolean(req.account && process.env.OLLAMA_MODEL) }),
   )
   app.post(
-    '/api/generate',
+    ['/api/generate', '/api/explain'],
     rateLimit({ windowMs: 60000, limit: 5 }),
     async (req, res) => {
       if (!req.account) return res.sendStatus(401)
@@ -135,7 +135,8 @@ export function createApp(filename) {
       )
         return res.sendStatus(400)
       try {
-        res.json(await generate(source, language, model))
+        const handler = req.path === '/api/explain' ? explain : generate
+        res.json(await handler(source, language, model))
       } catch {
         res.sendStatus(502)
       }

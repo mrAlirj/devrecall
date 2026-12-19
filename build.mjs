@@ -32,6 +32,10 @@ writeFileSync(
   'dist/NOTICE.txt',
   [
     'highlight.js',
+    '@lezer/python',
+    '@lezer/common',
+    '@lezer/lr',
+    '@lezer/highlight',
     'lucide',
     '@fontsource-variable/roboto',
     '@fontsource-variable/vazirmatn',

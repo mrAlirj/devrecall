@@ -163,10 +163,16 @@ export function display(c) {
   }
 }
 export const prose = (s) =>
-  esc(s).replace(
-    /(?:WHERE value != NULL|IS NOT NULL|match\.end\(\)|requeue=True|[A-Za-z_][\w-]*)/g,
-    (word) => '<bdi dir="ltr">' + word + '</bdi>',
-  )
+  s
+    .split(
+      /(WHERE value != NULL|IS NOT NULL|requeue=True|[A-Za-z_][\w.-]*(?:\([\w., :[\]'"]*\)|\[[\w.'"]+\])?)/g,
+    )
+    .map((part, i) =>
+      i % 2
+        ? '<bdi dir="ltr" translate="no">' + esc(part) + '</bdi>'
+        : esc(part),
+    )
+    .join('')
 export function snippet(c) {
   if (!c.code) return ''
   let lang = c.topic.toLowerCase().trim()

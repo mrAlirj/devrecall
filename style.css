@@ -679,3 +679,80 @@ fieldset:has(input:not(:checked)) {
     margin: 0;
   }
 }
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+dialog:has(.lesson),
+dialog:has(.notice):has([name='code']) {
+  width: min(710px, 95vw);
+}
+.lesson {
+  min-width: 0;
+}
+.lesson h3 {
+  margin: 24px 0 10px;
+  font-weight: 550;
+}
+.lesson p {
+  font-size: 16px;
+  margin: 6px 0 12px;
+}
+.step {
+  padding: 10px 14px;
+  background: var(--surface);
+  border-radius: 16px;
+  margin-bottom: 8px;
+}
+.step pre,
+.lesson details pre {
+  color: var(--primary);
+  padding: 4px 0;
+  text-align: left;
+}
+.step pre span {
+  color: var(--muted);
+  padding-right: 10px;
+}
+.step p {
+  margin: 4px 0;
+}
+.lesson summary {
+  display: block;
+  cursor: pointer;
+}
+.lesson summary::before {
+  content: '＋ ';
+  color: var(--primary);
+}
+.lesson details[open] summary::before {
+  content: '− ';
+}
+.lessonActions {
+  position: sticky;
+  bottom: -28px;
+  background: var(--bg);
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 680px) {
+  .heading:has(.actions),
+  .section:has(.actions) {
+    flex-wrap: wrap;
+  }
+  .actions button,
+  .lessonActions button {
+    font-size: 14px;
+    padding: 0 10px;
+  }
+  .hero .capture {
+    padding: 0 5px;
+  }
+  dialog:has(.lesson) {
+    padding: 18px;
+  }
+  .lessonActions {
+    bottom: -18px;
+  }
+}

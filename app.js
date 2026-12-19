@@ -1,3 +1,4 @@
+import { learn, learnLabel } from './lesson.js'
 import { capture } from './capture.js'
 import { starter, schedule, parseDeck } from './deck.mjs'
 import {
@@ -126,6 +127,8 @@ function chrome() {
     .querySelectorAll('nav button')
     .forEach((b) => b.classList.toggle('active', b.dataset.action === page))
 }
+const learnButton = () =>
+  `<button class="capture" data-action="learn">${icon('CodeXml')}${learnLabel()}</button>`
 const captureButton = () =>
   `<button class="capture" data-action="capture">${icon('Sparkles')}${t('From notes', 'از یادداشت')}</button>`
 function home() {
@@ -135,8 +138,8 @@ function home() {
  <section class="hero"><small>${t('Daily review', 'مرور روزانه')}</small>
  <h2>${n ? num(n) + t(n === 1 ? ' card ready' : ' cards ready', ' کارت آمادهٔ مرور') : cards.length ? t('All caught up', 'مرور کامل شد') : t('Your first card', 'اولین کارت شما')}</h2>
  <p>${n ? t('Recall the answer, then check your work.', 'پاسخ را به یاد بیاورید و بعد آن را بررسی کنید.') : cards.length ? t('Next review · ', 'مرور بعدی · ') + date(next) : t('Save something you learned today.', 'نکته‌ای از آموخته‌های امروز را ذخیره کنید.')}</p>
- <button class="primary" data-action="${n ? 'start' : 'add'}">${n ? t('Start review', 'شروع مرور') : add()}${arrow()}</button>${captureButton()}</section>
- <div class="row section"><h2>${t('Topics', 'موضوع‌ها')}</h2><button data-action="library">${t('View library', 'مشاهدهٔ کتابخانه')}${arrow()}</button></div>
+ <button class="primary" data-action="${n ? 'start' : 'add'}">${n ? t('Start review', 'شروع مرور') : add()}${arrow()}</button>${learnButton()}</section>
+ <div class="row section"><h2>${t('Topics', 'موضوع‌ها')}</h2><div class="actions">${captureButton()}<button data-action="library">${t('View library', 'مشاهدهٔ کتابخانه')}${arrow()}</button></div></div>
  <div class="grid">${topics()
    .map((topic) => {
      const group = cards.filter((c) => c.topic === topic)
@@ -178,7 +181,7 @@ function list() {
 function library() {
   if (!topics().includes(filter)) filter = ''
   const find = t('Search cards', 'جست‌وجوی کارت‌ها')
-  app.innerHTML = `<div class="heading row"><h1>${libraryLabel()}</h1>${captureButton()}</div><div class="row filters"><label class="search">${icon('Search')}<input type="search" dir="auto" aria-label="${find}" placeholder="${find}" value="${esc(search)}"></label>
+  app.innerHTML = `<div class="heading row"><h1>${libraryLabel()}</h1><div class="actions">${learnButton()}${captureButton()}</div></div><div class="row filters"><label class="search">${icon('Search')}<input type="search" dir="auto" aria-label="${find}" placeholder="${find}" value="${esc(search)}"></label>
  <select aria-label="${t('Filter by topic', 'انتخاب موضوع')}"><option value="">${t('All topics', 'همهٔ موضوع‌ها')}</option>${options()}</select></div><div id="results"></div>`
   $('select').value = filter
   $('select').onchange = (e) => {
@@ -349,8 +352,9 @@ document.addEventListener('click', async (e) => {
   const { action, id, topic } = button.dataset
   const c = cards.find((item) => item.id === id)
   switch (action) {
+    case 'learn':
     case 'capture':
-      capture({
+      ;(action === 'learn' ? learn : capture)({
         modal,
         openDialog,
         api,
@@ -423,7 +427,9 @@ document.addEventListener('click', async (e) => {
       break
     case 'copy':
       try {
-        await navigator.clipboard.writeText(c.code)
+        await navigator.clipboard.writeText(
+          button.closest('.snippet').querySelector('code').textContent,
+        )
         button.innerHTML = icon('Check')
         setTimeout(() => (button.innerHTML = icon('Copy')), 1500)
       } catch {

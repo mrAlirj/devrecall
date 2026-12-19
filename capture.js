@@ -1,7 +1,10 @@
 import { extractDrafts, validateDrafts } from './drafts.mjs'
 import { t, esc, num, icon } from './ui.js'
 
-export function capture({ modal, openDialog, api, account, saveCards }) {
+export function capture(
+  { modal, openDialog, api, account, saveCards },
+  lesson,
+) {
   let source = '',
     topic = '',
     ai = false,
@@ -89,7 +92,7 @@ export function capture({ modal, openDialog, api, account, saveCards }) {
  ${cards
    .map(
      (c, i) => `<fieldset>
- <legend><label class="choice"><input type="checkbox" checked>${t('Card ', 'کارت ') + num(i + 1)}</label></legend>
+ <legend><label class="choice"><input type="checkbox" checked>${lesson && i >= lesson.split ? t('Exercise ', 'تمرین ') + num(i + 1 - lesson.split) : t('Card ', 'کارت ') + num(i + 1)}</label></legend>
  ${['topic', 'question', 'answer', 'code'].map((k, j) => `<label>${t(['Topic', 'Question', 'Answer', 'Code'], ['موضوع', 'پرسش', 'پاسخ', 'کد'])[j]}<textarea name="${k}" dir="${k === 'code' ? 'ltr' : 'auto'}" rows="${[1, 2, 3, c.code ? 4 : 1][j]}" maxlength="${[45, 1500, 5000, 5000][j]}">${esc(c[k])}</textarea></label>`).join('')}
  </fieldset>`,
    )
@@ -125,8 +128,9 @@ export function capture({ modal, openDialog, api, account, saveCards }) {
         )
       },
     )
-    modal.querySelector('.back').onclick = input
+    modal.querySelector('.back').onclick = lesson?.back || input
     modal.scrollTop = 0
   }
-  input()
+  if (lesson) preview(lesson.cards)
+  else input()
 }

@@ -27,6 +27,14 @@ Use the sun or moon to switch themes. The first visit follows the device prefere
 2. Recall an answer before revealing it. Forgot schedules a retry in ten minutes. Hard, Good and Easy start at one, two or four days. Subsequent intervals grow by 1.2×, 2.5× or 4× with rounding and a one-year cap.
 3. Search, filter, edit and delete cards in Library.
 
+## Explain & Learn
+
+Choose **Explain & Learn** on Today or Library. Paste a Python snippet (up to 5,000 characters) or select **Try deep_get()**, then **Explain**. Read the walkthrough and worked example, open an exercise to reveal its solution, and choose **Review drafts**. Edit or deselect cards and exercises before saving. Exercises join the ordinary review queue with answers hidden.
+
+The offline mode uses Lezer to parse Python without executing it. It recognizes common statements, several standard functions and nested lookups using reduce and getitem. It assumes standard meanings for recognized names. Unknown calls, aliases and complex control flow can receive generic or incomplete explanations. Review suggested answers before saving.
+
+For other languages or more contextual explanations, configure Ollama as described below, sign in and enable **Use Ollama** in the code dialog. Only opt in for code you can share with that server. Model output can contain mistakes. The app does not execute submitted code or generated exercises.
+
 ## Make cards from notes
 
 Choose **From notes** on Today or Library. Try the built-in example or paste 1–12 pairs with Q: and A: labels. User: and Assistant: work too, as do پرسش: and پاسخ:. Use a separate line for each label. Wrap code in triple backticks to keep indentation and syntax highlighting.
