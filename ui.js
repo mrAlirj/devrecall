@@ -1,4 +1,5 @@
 import {
+  Sparkles,
   Sun,
   Moon,
   BookOpen,
@@ -40,6 +41,7 @@ import cpp from 'highlight.js/lib/languages/cpp'
 import { starter } from './deck.mjs'
 
 const icons = {
+  Sparkles,
   Sun,
   Moon,
   BookOpen,

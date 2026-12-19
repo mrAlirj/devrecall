@@ -27,6 +27,26 @@ Use the sun or moon to switch themes. The first visit follows the device prefere
 2. Recall an answer before revealing it. Forgot schedules a retry in ten minutes. Hard, Good and Easy start at one, two or four days. Subsequent intervals grow by 1.2×, 2.5× or 4× with rounding and a one-year cap.
 3. Search, filter, edit and delete cards in Library.
 
+## Make cards from notes
+
+Choose **From notes** on Today or Library. Try the built-in example or paste 1–12 pairs with Q: and A: labels. User: and Assistant: work too, as do پرسش: and پاسخ:. Use a separate line for each label. Wrap code in triple backticks to keep indentation and syntax highlighting.
+
+~~~text
+Q: What does match.end() return?
+A: The index immediately after the regex match.
+```python
+remaining = text[match.end():]
+```
+~~~
+
+Preview the drafts, edit the fields and uncheck any unwanted cards. Saving adds selected cards without replacing your existing deck. This parser runs offline and preserves the source language.
+
+### Optional AI generation
+
+For free-form notes, run Ollama on the same host as DevRecall with a locally installed model supporting [structured output](https://docs.ollama.com/capabilities/structured-outputs). Set OLLAMA_MODEL to its installed name when starting DevRecall, for example `OLLAMA_MODEL=qwen3:4b npm start`. Sign in and select **Use Ollama for free-form notes**. Leave the variable unset to disable this feature.
+
+AI mode sends up to 12,000 characters to the DevRecall server and its loopback Ollama endpoint. Remove private data first. The server requests up to six drafts in the interface language. Review accuracy before saving. The app does not store raw conversations. All registered users can access the configured model, with a limit of five requests per minute per source IP.
+
 ## Guest and account data
 
 Guest cards stay in browser storage on this origin. After loading online, guests can review offline. Clearing browser data removes local cards. Export a JSON backup first.

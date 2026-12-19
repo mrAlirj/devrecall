@@ -1,3 +1,4 @@
+import { capture } from './capture.js'
 import { starter, schedule, parseDeck } from './deck.mjs'
 import {
   icon,
@@ -125,6 +126,8 @@ function chrome() {
     .querySelectorAll('nav button')
     .forEach((b) => b.classList.toggle('active', b.dataset.action === page))
 }
+const captureButton = () =>
+  `<button class="capture" data-action="capture">${icon('Sparkles')}${t('From notes', 'از یادداشت')}</button>`
 function home() {
   const n = due().length
   const next = cards.reduce((m, c) => Math.min(c.due, m), Infinity)
@@ -132,7 +135,7 @@ function home() {
  <section class="hero"><small>${t('Daily review', 'مرور روزانه')}</small>
  <h2>${n ? num(n) + t(n === 1 ? ' card ready' : ' cards ready', ' کارت آمادهٔ مرور') : cards.length ? t('All caught up', 'مرور کامل شد') : t('Your first card', 'اولین کارت شما')}</h2>
  <p>${n ? t('Recall the answer, then check your work.', 'پاسخ را به یاد بیاورید و بعد آن را بررسی کنید.') : cards.length ? t('Next review · ', 'مرور بعدی · ') + date(next) : t('Save something you learned today.', 'نکته‌ای از آموخته‌های امروز را ذخیره کنید.')}</p>
- <button class="primary" data-action="${n ? 'start' : 'add'}">${n ? t('Start review', 'شروع مرور') : add()}${arrow()}</button></section>
+ <button class="primary" data-action="${n ? 'start' : 'add'}">${n ? t('Start review', 'شروع مرور') : add()}${arrow()}</button>${captureButton()}</section>
  <div class="row section"><h2>${t('Topics', 'موضوع‌ها')}</h2><button data-action="library">${t('View library', 'مشاهدهٔ کتابخانه')}${arrow()}</button></div>
  <div class="grid">${topics()
    .map((topic) => {
@@ -175,7 +178,7 @@ function list() {
 function library() {
   if (!topics().includes(filter)) filter = ''
   const find = t('Search cards', 'جست‌وجوی کارت‌ها')
-  app.innerHTML = `<div class="heading"><h1>${libraryLabel()}</h1></div><div class="row filters"><label class="search">${icon('Search')}<input type="search" dir="auto" aria-label="${find}" placeholder="${find}" value="${esc(search)}"></label>
+  app.innerHTML = `<div class="heading row"><h1>${libraryLabel()}</h1>${captureButton()}</div><div class="row filters"><label class="search">${icon('Search')}<input type="search" dir="auto" aria-label="${find}" placeholder="${find}" value="${esc(search)}"></label>
  <select aria-label="${t('Filter by topic', 'انتخاب موضوع')}"><option value="">${t('All topics', 'همهٔ موضوع‌ها')}</option>${options()}</select></div><div id="results"></div>`
   $('select').value = filter
   $('select').onchange = (e) => {
@@ -346,6 +349,21 @@ document.addEventListener('click', async (e) => {
   const { action, id, topic } = button.dataset
   const c = cards.find((item) => item.id === id)
   switch (action) {
+    case 'capture':
+      capture({
+        modal,
+        openDialog,
+        api,
+        account,
+        saveCards: async (drafts) => {
+          if (await save([...drafts, ...cards])) {
+            modal.close()
+            filter = search = ''
+            render('library')
+          }
+        },
+      })
+      break
     case 'lang': {
       const opened = [...document.querySelectorAll('details[open]')].map(
         (d) => d.dataset.card,

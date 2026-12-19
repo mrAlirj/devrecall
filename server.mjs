@@ -1,3 +1,4 @@
+import { generate } from './generator.mjs'
 import express from 'express'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
@@ -115,6 +116,31 @@ export function createApp(filename) {
     db.prepare('DELETE FROM sessions WHERE token=?').run(req.token)
     res.clearCookie(cookie, options).json({})
   })
+  app.get('/api/generation', (req, res) =>
+    res.json({ enabled: Boolean(req.account && process.env.OLLAMA_MODEL) }),
+  )
+  app.post(
+    '/api/generate',
+    rateLimit({ windowMs: 60000, limit: 5 }),
+    async (req, res) => {
+      if (!req.account) return res.sendStatus(401)
+      const model = process.env.OLLAMA_MODEL
+      if (!model) return res.sendStatus(503)
+      const { source, language } = req.body
+      if (
+        typeof source !== 'string' ||
+        !source.trim() ||
+        source.length > 12000 ||
+        !['en', 'fa'].includes(language)
+      )
+        return res.sendStatus(400)
+      try {
+        res.json(await generate(source, language, model))
+      } catch {
+        res.sendStatus(502)
+      }
+    },
+  )
   app.put('/api/deck', (req, res) => {
     if (!req.account || req.body.name !== req.account)
       return res.sendStatus(401)
