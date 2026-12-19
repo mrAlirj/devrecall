@@ -1,16 +1,5 @@
-const cacheName = 'devrecall-v1'
-const files = [
-  './',
-  './index.html',
-  './style.css',
-  './app.js',
-  './deck.mjs',
-  './icon.svg',
-  './deck.svg',
-  './icon192.png',
-  './icon512.png',
-  './app.webmanifest',
-]
+const cacheName = 'devrecall-VERSION'
+const files = FILES
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(files)))
 })
@@ -28,6 +17,11 @@ self.addEventListener('activate', (event) => {
   )
 })
 self.addEventListener('fetch', (event) => {
+  if (
+    event.request.method !== 'GET' ||
+    new URL(event.request.url).pathname.startsWith('/api/')
+  )
+    return
   event.respondWith(
     caches
       .open(cacheName)

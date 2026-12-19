@@ -4,3 +4,5 @@
 .vscode/
 node_modules/
 devrecall*.json
+dist/
+data/

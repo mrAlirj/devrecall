@@ -1,29 +1,36 @@
 import { starter, schedule, parseDeck } from './deck.mjs'
+import {
+  icon,
+  language,
+  fa,
+  t,
+  num,
+  esc,
+  prose,
+  display,
+  snippet,
+} from './ui.js'
 
-const $ = (selector) => document.querySelector(selector)
+const $ = (s) => document.querySelector(s)
 const app = $('#app'),
-  dialog = $('dialog'),
-  form = $('form')
-const key = 'devrecall.v1'
-let saved = localStorage.getItem(key)
-let cards = saved ? parseDeck(saved) : starter()
-let page = 'home',
+  modal = $('dialog'),
+  key = 'devrecall.v1'
+let saved,
+  cards,
+  account,
+  revision,
+  page = 'home',
   queue = [],
   total,
-  editing,
+  revealed = false,
   search = '',
-  filter = ''
-const esc = (s) =>
-  s
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
+  filter = '',
+  busy = false
 const topics = () => [...new Set(cards.map((c) => c.topic))].sort()
 const due = () =>
   cards.filter((c) => c.due <= Date.now()).sort((a, b) => a.due - b.due)
 const date = (time) =>
-  new Date(time).toLocaleString(undefined, {
+  new Date(time).toLocaleString(t('en', 'fa'), {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
@@ -31,71 +38,145 @@ const date = (time) =>
   })
 const options = () =>
   topics()
-    .map((t) => `<option value="${esc(t)}">${esc(t)}</option>`)
+    .map((topic) => `<option value="${esc(topic)}">${esc(topic)}</option>`)
     .join('')
-
-function save(next) {
+const arrow = () => icon(t('ArrowRight', 'ArrowLeft'))
+const dark = () => document.documentElement.dataset.theme === 'dark'
+const add = () => t('Add card', 'افزودن کارت')
+const libraryLabel = () => t('Library', 'کتابخانه')
+const signIn = () => t('Sign in', 'ورود')
+const register = () => t('Create account', 'ساخت حساب')
+const cancel = () =>
+  `<button type="button" data-action="close">${t('Cancel', 'انصراف')}</button>`
+const offline = () =>
+  t(
+    'Could not reach the server. Check your connection.',
+    'اتصال به سرور برقرار نشد. اینترنت را بررسی کنید.',
+  )
+const retry = () =>
+  t(
+    'Changes could not be saved. Check your connection or reload to get the latest deck.',
+    'تغییرات ذخیره نشد. اتصال را بررسی کنید یا برای دریافت آخرین نسخه صفحه را دوباره بارگذاری کنید.',
+  )
+function guest() {
+  account = null
+  saved = localStorage.getItem(key)
+  cards = saved ? parseDeck(saved) : starter()
+}
+function signedIn(data) {
+  account = data.name
+  revision = data.revision
+  cards = parseDeck(JSON.stringify(data.deck))
+}
+async function api(path, body, method = 'POST') {
+  const response = await fetch(
+    './api/' + path,
+    body
+      ? {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }
+      : {},
+  )
+  if (!response.ok) throw Error(String(response.status))
+  return response.json()
+}
+async function save(next) {
+  if (busy) return false
+  busy = true
   try {
-    if (localStorage.getItem(key) !== saved) throw Error()
-    const json = JSON.stringify(next)
-    localStorage.setItem(key, json)
-    saved = json
+    if (account) {
+      revision = (
+        await api('deck', { name: account, revision, deck: next }, 'PUT')
+      ).revision
+    } else {
+      if (localStorage.getItem(key) !== saved) throw Error()
+      const json = JSON.stringify(next)
+      localStorage.setItem(key, json)
+      saved = json
+    }
     cards = next
     return true
   } catch {
-    alert(
-      'Could not save. Check browser storage or reload if another tab changed your deck.',
-    )
+    alert(retry())
     return false
+  } finally {
+    busy = false
   }
 }
 
-function home() {
-  const count = due().length
-  const next = Math.min(...cards.map((c) => c.due))
-  app.innerHTML = `<div class="bar"><h1>Today</h1><span>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span></div>
-  <section class="hero">
-  <small>DAILY REVIEW</small>
-  <h2>${count ? count + (count === 1 ? ' card ready' : ' cards ready') : cards.length ? 'All caught up' : 'Your first card'}</h2>
-  <p>${count ? 'Recall the answer, then check your work.' : cards.length ? 'Next review · ' + date(next) : 'Save something you learned today.'}</p>
-  <button data-action="${count ? 'start' : 'add'}">${count ? 'Start review →' : 'Add card ＋'}</button>
-  </section>
-  <div class="bar"><h2>Topics</h2><button data-action="library">View library →</button></div>
-  <div class="grid">${topics()
-    .map((t, i) => {
-      const group = cards.filter((c) => c.topic === t)
-      const n = group.filter((c) => c.due <= Date.now()).length
-      return `<button class="topic" data-action="topic" data-topic="${esc(t)}"><b>${esc(t.slice(0, 2))}</b><strong>${esc(t)}</strong><span>${n} due · ${group.length} total</span></button>`
-    })
-    .join('')}</div>`
+function chrome() {
+  const themeLabel = dark()
+    ? t('Light mode', 'حالت روشن')
+    : t('Dark mode', 'حالت تیره')
+  const user = account ? esc(account) : signIn()
+  $('meta[name=theme-color]').content = dark() ? '#141318' : '#fdf8ff'
+  $('header').innerHTML = `<div class="wrap row top">
+ <button class="brand" data-action="home" dir="ltr"><img src="icon.svg" width="36" alt="">DevRecall</button>
+ <nav><button data-action="home">${icon('CalendarDays')}${t('Today', 'امروز')}</button><button data-action="library">${icon('BookOpen')}${libraryLabel()}</button></nav>
+ <div class="row tools"><button data-action="lang" title="${t('Switch to Persian', 'تغییر به انگلیسی')}">${icon('Globe')}${t('فارسی', 'EN')}</button>
+ <button data-action="theme" title="${themeLabel}" aria-label="${themeLabel}">${icon(dark() ? 'Sun' : 'Moon')}</button>
+ <button data-action="account" class="user" aria-label="${user}">${icon('UserRound')}<span>${user}</span></button>
+ <button data-action="add" class="primary" aria-label="${add()}">${icon('Plus')}<span>${add()}</span></button></div></div>`
+  $('footer').innerHTML =
+    `<span>${account ? t('Signed in as ', 'حساب کاربری ') + esc(account) : t('Guest · Saved on this device', 'مهمان · ذخیره روی این دستگاه')}</span><button data-action="export">${icon('Download')}${t('Export', 'خروجی')}</button><button data-action="import">${icon('Upload')}${t('Import', 'ورود فایل')}</button>`
+  document
+    .querySelectorAll('nav button')
+    .forEach((b) => b.classList.toggle('active', b.dataset.action === page))
 }
-
+function home() {
+  const n = due().length
+  const next = cards.reduce((m, c) => Math.min(c.due, m), Infinity)
+  app.innerHTML = `<div class="row heading"><h1>${t('Today', 'امروز')}</h1><span>${new Date().toLocaleDateString(t('en', 'fa'), { weekday: 'long', month: 'long', day: 'numeric' })}</span></div>
+ <section class="hero"><small>${t('Daily review', 'مرور روزانه')}</small>
+ <h2>${n ? num(n) + t(n === 1 ? ' card ready' : ' cards ready', ' کارت آمادهٔ مرور') : cards.length ? t('All caught up', 'مرور کامل شد') : t('Your first card', 'اولین کارت شما')}</h2>
+ <p>${n ? t('Recall the answer, then check your work.', 'پاسخ را به یاد بیاورید و بعد آن را بررسی کنید.') : cards.length ? t('Next review · ', 'مرور بعدی · ') + date(next) : t('Save something you learned today.', 'نکته‌ای از آموخته‌های امروز را ذخیره کنید.')}</p>
+ <button class="primary" data-action="${n ? 'start' : 'add'}">${n ? t('Start review', 'شروع مرور') : add()}${arrow()}</button></section>
+ <div class="row section"><h2>${t('Topics', 'موضوع‌ها')}</h2><button data-action="library">${t('View library', 'مشاهدهٔ کتابخانه')}${arrow()}</button></div>
+ <div class="grid">${topics()
+   .map((topic) => {
+     const group = cards.filter((c) => c.topic === topic)
+     const count = group.filter((c) => c.due <= Date.now()).length
+     const glyph =
+       new Map([
+         ['Python', 'CodeXml'],
+         ['Git', 'GitBranch'],
+         ['SQL', 'Database'],
+         ['RabbitMQ', 'MessagesSquare'],
+       ]).get(topic) || 'Layers'
+     return `<button class="topic" data-action="topic" data-topic="${esc(topic)}"><div class="row"><i>${icon(glyph)}</i>${icon(t('ChevronRight', 'ChevronLeft'))}</div><strong dir="auto">${esc(topic)}</strong><span>${num(count)}${t(' due · ', ' برای مرور · ')}${num(group.length)}${t(' total', ' کارت')}</span></button>`
+   })
+   .join('')}</div>`
+}
+function answer(c) {
+  return `<p dir="auto">${prose(display(c).answer)}</p>${snippet(c)}`
+}
 function list() {
   $('#results').innerHTML =
     cards
       .filter(
         (c) =>
           (!filter || filter === c.topic) &&
-          [c.topic, c.question, c.answer, c.code]
+          [c.topic, display(c).question, display(c).answer, c.code]
             .join(' ')
             .toLowerCase()
             .includes(search.toLowerCase()),
       )
       .map(
-        (
-          c,
-        ) => `<details><summary><small>${esc(c.topic)}</small> ${esc(c.question)}</summary>
-    ${answer(c)}<div class="bar"><span>${c.due <= Date.now() ? 'Due now' : date(c.due)}</span>
-    <div><button data-action="edit" data-id="${c.id}">Edit</button>
-    <button data-action="delete" data-id="${c.id}">Delete</button></div></div></details>`,
+        (c) =>
+          `<details data-card="${c.id}"><summary><small dir="auto">${esc(c.topic)}</small><strong dir="auto">${prose(display(c).question)}</strong>${icon('ChevronDown')}</summary>
+ ${answer(c)}<div class="row"><span>${c.due <= Date.now() ? t('Due now', 'آمادهٔ مرور') : date(c.due)}</span>
+ <div><button data-action="edit" data-id="${c.id}">${t('Edit', 'ویرایش')}</button>
+ <button data-action="delete" data-id="${c.id}">${t('Delete', 'حذف')}</button></div></div></details>`,
       )
-      .join('') || '<p>No matching cards.</p>'
+      .join('') || '<p>' + t('No matching cards.', 'کارتی پیدا نشد.') + '</p>'
 }
-
 function library() {
   if (!topics().includes(filter)) filter = ''
-  app.innerHTML = `<h1>Library</h1><div class="bar"><input type="search" aria-label="Search cards" placeholder="Search cards…" value="${esc(search)}">
-  <select aria-label="Filter by topic"><option value="">All topics</option>${options()}</select></div><div id="results"></div>`
+  const find = t('Search cards', 'جست‌وجوی کارت‌ها')
+  app.innerHTML = `<div class="heading"><h1>${libraryLabel()}</h1></div><div class="row filters"><label class="search">${icon('Search')}<input type="search" dir="auto" aria-label="${find}" placeholder="${find}" value="${esc(search)}"></label>
+ <select aria-label="${t('Filter by topic', 'انتخاب موضوع')}"><option value="">${t('All topics', 'همهٔ موضوع‌ها')}</option>${options()}</select></div><div id="results"></div>`
   $('select').value = filter
   $('select').onchange = (e) => {
     filter = e.target.value
@@ -107,47 +188,189 @@ function library() {
   }
   list()
 }
-
-function answer(c) {
-  return `<p>${esc(c.answer)}</p>${c.code ? '<pre><code>' + esc(c.code) + '</code></pre>' : ''}`
-}
-
-function review(show = false) {
+function review() {
   const c = queue[0]
   if (!c) return render('home')
-  app.innerHTML = `<div class="bar"><h2>Review · ${total - queue.length + 1} / ${total}</h2><button data-action="home">End session</button></div>
-  <section class="card"><small>${esc(c.topic)}</small><h2>${esc(c.question)}</h2>
-  ${
-    show
-      ? answer(c) +
-        '<div class="ratings">' +
-        ['Forgot', 'Hard', 'Good', 'Easy']
-          .map((label, i) => {
-            const days = schedule(c, i).days
-            return `<button data-action="rate" data-id="${i}">${label}<span>${days ? days + 'd' : '10 min'}</span></button>`
-          })
-          .join('') +
-        '</div>'
-      : '<button class="primary" data-action="reveal">Show answer</button>'
-  }</section>`
+  app.innerHTML = `<div class="row section"><h2>${t('Review', 'مرور')} · ${num(total - queue.length + 1)} ${t('of', 'از')} ${num(total)}</h2><button data-action="home">${t('End session', 'پایان مرور')}</button></div>
+ <progress max="${total}" value="${total - queue.length + 1}"></progress>
+ <section class="card"><small dir="auto">${esc(c.topic)}</small><h2 dir="auto">${prose(display(c).question)}</h2>
+ ${
+   revealed
+     ? answer(c) +
+       '<div class="ratings">' +
+       t(
+         ['Forgot', 'Hard', 'Good', 'Easy'],
+         ['یادم نبود', 'سخت', 'خوب', 'آسان'],
+       )
+         .map((label, i) => {
+           const days = schedule(c, i).days
+           return `<button data-action="rate" data-id="${i}">${label}<span>${days ? num(days) + t('d', ' روز') : t('10 min', '۱۰ دقیقه')}</span></button>`
+         })
+         .join('') +
+       '</div>'
+     : `<button class="primary" data-action="reveal">${t('Show answer', 'نمایش پاسخ')}</button>`
+ }</section>`
 }
-
 function render(view = page) {
   page = view
-  document
-    .querySelectorAll('nav button')
-    .forEach((b) => b.classList.toggle('active', b.dataset.action === view))
+  chrome()
   if (view === 'home') home()
   else if (view === 'library') library()
   else review()
 }
-
-document.addEventListener('click', (e) => {
+function openDialog(title, content, submit) {
+  modal.innerHTML = `<form><h2 id="dialogTitle">${title}</h2>${content}<p role="alert"></p></form>`
+  const form = $('form')
+  form.onsubmit = async (e) => {
+    e.preventDefault()
+    if (form.inert) return
+    form.inert = true
+    try {
+      await submit(Object.fromEntries(new FormData(form)), form)
+    } finally {
+      form.inert = false
+    }
+  }
+  modal.showModal()
+}
+function editor(c) {
+  const visible = c ? display(c) : null
+  openDialog(
+    c ? t('Edit card', 'ویرایش کارت') : add(),
+    `
+ <label>${t('Topic', 'موضوع')}<input name="topic" dir="auto" required maxlength="45" list="topics" placeholder="Python"></label>
+ <datalist id="topics">${options()}</datalist>
+ <label>${t('Question', 'پرسش')}<textarea name="question" dir="auto" required rows="2" maxlength="1500"></textarea></label>
+ <label>${t('Answer', 'پاسخ')}<textarea name="answer" dir="auto" required rows="3" maxlength="5000"></textarea></label>
+ <label>${t('Code example (optional)', 'نمونه کد (اختیاری)')}<textarea name="code" dir="ltr" translate="no" spellcheck="false" rows="3" maxlength="5000"></textarea></label>
+ <div class="row">${cancel()}<button class="primary">${t('Save card', 'ذخیرهٔ کارت')}</button></div>`,
+    async (fields, form) => {
+      for (const k of ['topic', 'question', 'answer']) {
+        fields[k] = fields[k].trim()
+        if (!fields[k]) {
+          form.querySelector('[role=alert]').textContent = t(
+            'Fill in all required fields.',
+            'همهٔ فیلدهای الزامی را پر کنید.',
+          )
+          return
+        }
+        if (c && fields[k] === visible[k]) fields[k] = c[k]
+      }
+      const next = c
+        ? cards.map((item) => (item === c ? { ...c, ...fields } : item))
+        : [{ ...fields, id: crypto.randomUUID(), due: 0, days: 0 }, ...cards]
+      if (await save(next)) {
+        modal.close()
+        if (page !== 'review') {
+          search = ''
+          filter = ''
+          render()
+        }
+      }
+    },
+  )
+  for (const k of ['topic', 'question', 'answer', 'code'])
+    $('form').elements[k].value =
+      visible?.[k] ?? (k === 'topic' && page === 'library' ? filter : '')
+}
+function auth(create = false) {
+  if (account)
+    return openDialog(
+      esc(account),
+      `<p>${t('Your cards are saved to this account.', 'کارت‌ها در این حساب ذخیره شده‌اند.')}</p><div class="row">${cancel()}<button class="primary">${icon('LogOut')}${t('Sign out', 'خروج')}</button></div>`,
+      async () => {
+        try {
+          await api('logout', {})
+          guest()
+          reset()
+        } catch {
+          $('[role=alert]').textContent = offline()
+        }
+      },
+    )
+  const title = create ? register() : signIn()
+  openDialog(
+    title,
+    `<p>${t('Account cards are saved on the server. Guest cards stay on this device.', 'کارت‌های حساب روی سرور ذخیره می‌شوند. کارت‌های مهمان روی این دستگاه می‌مانند.')}</p>
+ <label>${t('Username', 'نام کاربری')}<input required name="name" dir="auto" autocomplete="username" minlength="3" maxlength="32"></label>
+ <label>${t('Password', 'گذرواژه')}<input required name="password" dir="ltr" autocomplete="${create ? 'new-password' : 'current-password'}" type="password" minlength="12" maxlength="128"></label>
+ <p>${t('Use 3–32 letters, numbers, underscores or hyphens for your username and at least 12 characters for your password.', 'نام کاربری باید ۳ تا ۳۲ نویسه شامل حرف، عدد، زیرخط یا خط تیره و گذرواژه دست‌کم ۱۲ نویسه باشد.')}</p>
+ <div class="row">${cancel()}<button class="primary">${title}</button></div>
+ <button type="button" data-action="${create ? 'login' : 'register'}">${create ? signIn() : register()}</button>`,
+    async (fields) => {
+      try {
+        signedIn(await api(create ? 'register' : 'login', fields))
+        reset()
+      } catch (err) {
+        $('[role=alert]').textContent =
+          {
+            400: t(
+              'Invalid username or password format.',
+              'قالب نام کاربری یا گذرواژه معتبر نیست.',
+            ),
+            401: t(
+              'Incorrect username or password.',
+              'نام کاربری یا گذرواژه نادرست است.',
+            ),
+            409: t(
+              'Username already taken.',
+              'این نام کاربری قبلاً ثبت شده است.',
+            ),
+            429: t(
+              'Too many attempts. Try later.',
+              'تعداد تلاش‌ها زیاد است. بعداً دوباره امتحان کنید.',
+            ),
+          }[err.message] || offline()
+      }
+    },
+  )
+}
+const tabs =
+  typeof BroadcastChannel === 'function'
+    ? new BroadcastChannel('devrecall-auth')
+    : null
+if (tabs) tabs.onmessage = () => location.reload()
+modal.onclose = () => {
+  if (!modal.open) modal.replaceChildren()
+}
+function reset() {
+  tabs?.postMessage('session')
+  modal.close()
+  queue = []
+  filter = search = ''
+  render('home')
+}
+document.addEventListener('click', async (e) => {
   const button = e.target.closest('[data-action]')
-  if (!button) return
+  if (!button || busy) return
   const { action, id, topic } = button.dataset
   const c = cards.find((item) => item.id === id)
   switch (action) {
+    case 'lang': {
+      const opened = [...document.querySelectorAll('details[open]')].map(
+        (d) => d.dataset.card,
+      )
+      language(t('fa', 'en'))
+      render()
+      document
+        .querySelectorAll('details')
+        .forEach((d) => (d.open = opened.includes(d.dataset.card)))
+      break
+    }
+    case 'theme':
+      document.documentElement.dataset.theme = localStorage.theme = dark()
+        ? 'light'
+        : 'dark'
+      chrome()
+      break
+    case 'account':
+    case 'login':
+    case 'register':
+      auth(action === 'register')
+      break
+    case 'close':
+      modal.close()
+      break
     case 'home':
       render('home')
       break
@@ -160,40 +383,50 @@ document.addEventListener('click', (e) => {
     case 'start':
       queue = due()
       total = queue.length
+      revealed = false
       render('review')
       break
     case 'reveal':
-      review(true)
+      revealed = true
+      review()
       break
     case 'rate':
       if (
-        save(
+        await save(
           cards.map((item) =>
             item === queue[0] ? schedule(item, Number(id)) : item,
           ),
         )
       ) {
         queue.shift()
+        revealed = false
         review()
+      }
+      break
+    case 'copy':
+      try {
+        await navigator.clipboard.writeText(c.code)
+        button.innerHTML = icon('Check')
+        setTimeout(() => (button.innerHTML = icon('Copy')), 1500)
+      } catch {
+        alert(
+          t('Select and copy the code manually.', 'کد را انتخاب و کپی کنید.'),
+        )
       }
       break
     case 'add':
     case 'edit':
-      editing = c
-      $('#editorTitle').textContent = c ? 'Edit card' : 'Add card'
-      $('#topics').innerHTML = options()
-      for (const k of ['topic', 'question', 'answer', 'code'])
-        form.elements[k].value =
-          c?.[k] ?? (k === 'topic' && page === 'library' ? filter : '')
-      dialog.showModal()
-      break
-    case 'cancel':
-      dialog.close()
+      editor(c)
       break
     case 'delete':
       if (
-        confirm('Delete this card and its schedule?') &&
-        save(cards.filter((item) => item !== c))
+        confirm(
+          t(
+            'Delete this card and its schedule?',
+            'این کارت و برنامهٔ مرور آن حذف شود؟',
+          ),
+        ) &&
+        (await save(cards.filter((item) => item !== c)))
       )
         render()
       break
@@ -213,25 +446,6 @@ document.addEventListener('click', (e) => {
       $('#file').click()
   }
 })
-form.onsubmit = (e) => {
-  e.preventDefault()
-  const fields = Object.fromEntries(new FormData(form))
-  for (const k of ['topic', 'question', 'answer']) {
-    fields[k] = fields[k].trim()
-    if (!fields[k]) return form.elements[k].focus()
-  }
-  const next = editing
-    ? cards.map((c) => (c === editing ? { ...c, ...fields } : c))
-    : [{ ...fields, id: crypto.randomUUID(), due: 0, days: 0 }, ...cards]
-  if (save(next)) {
-    dialog.close()
-    if (page !== 'review') {
-      search = ''
-      filter = ''
-      render()
-    }
-  }
-}
 $('#file').onchange = async (e) => {
   const file = e.target.files[0]
   e.target.value = ''
@@ -240,19 +454,31 @@ $('#file').onchange = async (e) => {
     const deck = parseDeck(await file.text())
     if (
       confirm(
-        'Replace the entire local deck with ' +
-          deck.length +
-          ' imported cards?',
+        t(
+          'Replace this entire deck with ' + deck.length + ' imported cards?',
+          'همهٔ کارت‌ها با ' + num(deck.length) + ' کارت واردشده جایگزین شوند؟',
+        ),
       ) &&
-      save(deck)
+      (await save(deck))
     )
-      render('home')
+      reset()
   } catch {
-    alert('Invalid DevRecall backup. Your deck is unchanged.')
+    alert(t('Invalid DevRecall backup.', 'فایل پشتیبان معتبر نیست.'))
   }
+}
+language(localStorage.language)
+document.documentElement.dataset.theme =
+  localStorage.theme ||
+  (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+guest()
+try {
+  const data = await api('session')
+  if (data.name) signedIn(data)
+} catch {
+  /* Offline visitors can still review their guest deck. */
 }
 render()
 setInterval(() => {
-  if (page === 'home' && !dialog.open) home()
+  if (page === 'home' && !modal.open) home()
 }, 30000)
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js')

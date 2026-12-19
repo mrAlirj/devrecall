@@ -1,33 +1,53 @@
 # DevRecall
 
-Remember programming tips by practicing recall. Turn a debugging fix into a question, try to answer it from memory, then reveal your notes and code.
+Practice programming tips with spaced repetition. Try answering each question from memory, reveal the explanation and code, then choose when to see it again.
 
-![DevRecall dashboard with eight starter cards](preview.png)
+![DevRecall dashboard](preview.png)
 
 ## Run locally
 
-From the repository root, run the following command and open [DevRecall](http://127.0.0.1:8247/).
+Use Node.js 24.13 or newer with npm. From the repository root run
 
 ```sh
-python3 -m http.server 8247 --bind 127.0.0.1
+npm ci
+npm start
 ```
 
-The app uses browser JavaScript modules with no build step. Use localhost or serve the files over HTTPS for offline support. After the first successful load, the service worker caches the app. On supported browsers, choose Install app or Add to Home Screen.
+Open [DevRecall](http://127.0.0.1:8247/). The server binds to loopback. Use that exact origin so sign-in works and existing guest cards remain available. If upgrading from the static version, close old DevRecall tabs after the first refresh and reopen the app to activate the updated service worker.
 
-## Your first review
+## Learn in English or Persian
 
-1. Select **Start review** to try eight examples covering Python, Git, RabbitMQ and SQL.
-2. Say or type your answer from memory before choosing **Show answer**.
-3. Pick a rating. **Forgot** brings the card back in ten minutes. **Hard**, **Good** and **Easy** initially schedule it for one, two or four days. Subsequent intervals grow by 1.2×, 2.5× or 4× with rounding and a 365-day cap.
-4. Use **Add card** to save a tip. Ask one concrete question per card and include a minimal working example. Find, edit or delete cards in **Library**.
+Choose فارسی or EN in the toolbar. Persian switches the layout to right-to-left and localizes the starter explanations, dates and numbers. Your own text stays as written. Code blocks use left-to-right formatting and a copy button in both languages.
 
-## Data and backups
+Use the sun or moon to switch themes. The first visit follows the device preference. The Material 3 interface uses Roboto and Vazirmatn. Code highlighting uses a palette adapted from Catppuccin Latte and Mocha. Use a language such as Python or SQL as the topic for explicit highlighting. Other topics use automatic detection among bundled languages.
 
-Cards and schedules live in localStorage in the current browser and origin. There are no accounts, analytics or cloud sync. Clearing site data removes your deck. Export a JSON backup before changing devices, ports or browsers. Import replaces the current deck after confirmation. Keep credentials out of examples and backup files.
+## Cards and reviews
+
+1. Start a review with the eight editable examples or add a card with a topic, question, answer and optional code.
+2. Recall an answer before revealing it. Forgot schedules a retry in ten minutes. Hard, Good and Easy start at one, two or four days. Subsequent intervals grow by 1.2×, 2.5× or 4× with rounding and a one-year cap.
+3. Search, filter, edit and delete cards in Library.
+
+## Guest and account data
+
+Guest cards stay in browser storage on this origin. After loading online, guests can review offline. Clearing browser data removes local cards. Export a JSON backup first.
+
+Create an account to store a separate deck on the server. Account reviews and changes require a connection. If the server is unavailable on reload, the app opens in guest mode. To move a guest deck, export as guest, sign in, then import. Import replaces the active deck after confirmation. The server limits JSON requests to 2 MB. Reload before editing if another tab or device saved newer changes.
+
+## Hosting
+
+Serve the application through the Node server. Static hosting alone cannot provide accounts. For a public installation, put a TLS reverse proxy in front of the loopback server and set ORIGIN to the external HTTPS origin without a trailing slash. PORT defaults to 8247. For example
+
+```sh
+ORIGIN=https://learn.example.org PORT=8247 npm start
+```
+
+Keep data/ private and persistent. Back up the SQLite database using SQLite backup tools. Registration is open. The sign-in and registration limit is 20 combined requests per 10 minutes per source IP. Behind a proxy the default limit is shared by clients of that proxy. Configure deployment-specific limits before opening registration to a large audience.
+
+The server stores scrypt password hashes and hashed session tokens. Sessions expire after seven days. Cookies use HttpOnly and SameSite Strict, with Secure for HTTPS. Password recovery and email verification are not implemented. Decks are readable by the database operator. Keep secrets out of cards.
 
 ## Contributing
 
-Run the tests with Node.js 20 or newer using `node --test deck.test.mjs`. For UI changes, check narrow and wide layouts, review a card, reload offline and confirm your progress survives. Bump the cache version in sw.js when changing cached files. For local development, bypass the service worker in browser developer tools to see edits immediately.
+Run `npm test` for scheduling, backup and authentication tests. Run `npm run build` after frontend edits and close old tabs to pick up a new cached build. Check both languages and themes on wide and narrow displays. Third-party notices for bundled fonts, icons and highlighting are in dist/NOTICE.txt after building.
 
 ## License
 
