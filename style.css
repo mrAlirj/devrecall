@@ -845,3 +845,107 @@ kbd {
     display: none;
   }
 }
+.noteTools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface);
+  padding: 4px;
+  border-radius: 20px;
+}
+.noteTools button:last-child {
+  margin-inline-start: auto;
+  background: var(--container);
+  color: var(--accent);
+}
+.noteTools [hidden],
+.noteSource[hidden] {
+  display: none;
+}
+.notePreview {
+  max-height: 51vh;
+  overflow: auto;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.noteBody {
+  padding-block: 4px;
+  line-height: 1.9;
+  min-width: 0;
+}
+.noteBody p {
+  margin: 12px 0;
+  color: var(--ink);
+  font-size: 16px;
+}
+.noteBody h3 {
+  margin: 16px 0 12px;
+  font-size: 21px;
+  border-inline-start: 4px solid var(--primary);
+  padding-inline-start: 12px;
+}
+.noteBody :is(h3, p) code[dir='ltr'] {
+  color: var(--accent);
+  background: var(--container);
+  padding: 2px 6px;
+  border-radius: 6px;
+  unicode-bidi: isolate;
+  font-size: 0.94em;
+}
+.noteBody .snippet {
+  background: #1e1e2e;
+  color: #cdd6f4;
+  --purple: #cba6f7;
+  --green: #a6e3a1;
+  --yellow: #fab387;
+  --red: #f38ba8;
+  --sky: #89b4fa;
+  --comment: #a6adc8;
+  border: 1px solid #39394e;
+  box-shadow: 0 3px 8px #11111b16;
+  margin: 18px 0;
+}
+.noteBody .snippet .row {
+  background: #181825;
+  padding: 1px 5px 1px 18px;
+}
+.noteBody .snippet small {
+  color: #cba6f7;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.noteBody .snippet small::before {
+  content: '</>';
+  margin-right: 10px;
+  color: #89b4fa;
+}
+.noteBody .snippet button:hover {
+  background: #313244;
+}
+.noteBody .snippet pre {
+  padding: 18px;
+  line-height: 1.7;
+  tab-size: 4;
+  color: #cdd6f4;
+}
+.noteBody .wire {
+  color: #94e2d5;
+}
+@media (max-width: 500px) {
+  .noteBody .snippet pre {
+    padding: 14px 10px;
+    font-size: 13px;
+  }
+  dialog:has([name='raw']) {
+    padding: 18px;
+  }
+}
+.noteBody .snippet[data-format='code'] pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.notePreview:empty::after {
+  content: '…';
+  color: var(--muted);
+}

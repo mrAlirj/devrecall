@@ -185,11 +185,14 @@ export function snippet(c) {
     : lang
       ? hljs.highlight(c.code, { language: lang })
       : hljs.highlightAuto(c.code)
-  const value = out.value
-    .replace(/^(git)(?= )/gm, '<span class="hljs-built_in">git</span>')
-    .replace(
-      /(^|\s)(--?[a-zA-Z-]+)(?=\s)/g,
-      '$1<span class="hljs-attr">$2</span>',
-    )
-  return `<div class="snippet" dir="ltr"><div class="row"><small>${esc(out.language || 'text')}</small><button aria-label="${t('Copy code', 'کپی کد')}" data-action="copy" data-id="${c.id}">${icon('Copy')}</button></div><pre><code translate="no" lang="en" dir="ltr">${value}</code></pre></div>`
+  const value =
+    out.language === 'text'
+      ? out.value.replace(/[─│┤├┐└┘┌┼►]+/g, '<span class="wire">$&</span>')
+      : out.value
+          .replace(/^(git)(?= )/gm, '<span class="hljs-built_in">git</span>')
+          .replace(
+            /(^|\s)(--?[a-zA-Z-]+)(?=\s)/g,
+            '$1<span class="hljs-attr">$2</span>',
+          )
+  return `<div class="snippet" data-format="${out.language === 'text' ? 'text' : 'code'}" dir="ltr"><div class="row"><small>${esc(out.language || 'text')}</small><button type="button" aria-label="${t('Copy code', 'کپی کد')}" data-action="copy" data-id="${c.id}">${icon('Copy')}</button></div><pre><code translate="no" lang="en" dir="ltr">${value}</code></pre></div>`
 }

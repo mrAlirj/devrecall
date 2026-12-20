@@ -1,3 +1,4 @@
+import { readPaste } from './clipboard.js'
 import { makeNote, blocks } from './notes.mjs'
 import { esc, prose, snippet, icon, t } from './ui.js'
 
@@ -6,10 +7,12 @@ export const noteButton = () =>
   `<button data-action="note" class="capture">${icon('NotebookPen')}${t('Save note', 'ذخیرهٔ یادداشت')}</button>`
 function inline(text) {
   return text
-    .split(/(`[^`\n]+`)/g)
+    .split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g)
     .map((part, i) =>
       i % 2
-        ? `<code dir="ltr" translate="no">${esc(part.slice(1, -1))}</code>`
+        ? part.startsWith('**')
+          ? '<strong>' + prose(part.slice(2, -2)) + '</strong>'
+          : `<code dir="ltr" translate="no">${esc(part.slice(1, -1))}</code>`
         : prose(part),
     )
     .join('')
@@ -71,7 +74,9 @@ export function noteEditor(openDialog, commit, item, pasted = '') {
   openDialog(
     item ? t('Edit note', 'ویرایش یادداشت') : t('Save note', 'ذخیرهٔ یادداشت'),
     `
- <label>${t('Paste anything you want to remember', 'متنی را که می‌خواهید به خاطر بسپارید اینجا بچسبانید')}<textarea name="raw" dir="auto" autofocus required rows="10" placeholder="${t('Text, Markdown, code or diagrams…', 'متن، مارک‌داون، کد یا نمودار…')}"></textarea></label>
+ <div class="noteTools"><button type="button" class="formatCode">${icon('CodeXml')}${t('Code block', 'بلوک کد')}</button><button type="button" class="togglePreview">${t('Preview', 'پیش‌نمایش')}</button></div>
+ <div class="notePreview" hidden></div>
+ <label class="noteSource">${t('Paste anything you want to remember', 'متنی را که می‌خواهید به خاطر بسپارید اینجا بچسبانید')}<textarea name="raw" dir="auto" autofocus required rows="10" placeholder="${t('Text, Markdown, code or diagrams…', 'متن، مارک‌داون، کد یا نمودار…')}"></textarea></label>
  <label>${t('Topic (optional)', 'موضوع (اختیاری)')}<input name="topic" dir="auto" maxlength="45" placeholder="Kafka"></label>
  <div class="row"><button type="button" data-action="close">${t('Cancel', 'انصراف')}</button>
  <button class="primary">${t('Save', 'ذخیره')} <kbd dir="ltr">${navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl'} ↵</kbd></button></div>`,
@@ -89,7 +94,46 @@ export function noteEditor(openDialog, commit, item, pasted = '') {
   const form = document.querySelector('dialog form')
   form.elements.raw.value = item?.answer ?? pasted
   form.elements.topic.value = item && item.topic !== 'Notes' ? item.topic : ''
-  form.elements.raw.focus()
+  const raw = form.elements.raw
+  const preview = form.querySelector('.notePreview')
+  const toggle = form.querySelector('.togglePreview')
+  const format = form.querySelector('.formatCode')
+  raw.onpaste = (e) => {
+    if (!e.clipboardData?.getData('text/html')) return
+    const text = readPaste(e.clipboardData)
+    if (!text) return
+    e.preventDefault()
+    raw.setRangeText(text, raw.selectionStart, raw.selectionEnd, 'end')
+  }
+  function showPreview(show) {
+    preview.hidden = !show
+    form.querySelector('.noteSource').hidden = show
+    format.hidden = show
+    toggle.textContent = show
+      ? t('Edit text', 'ویرایش متن')
+      : t('Preview', 'پیش‌نمایش')
+    if (show) preview.innerHTML = noteBody({ id: 'preview', answer: raw.value })
+    else raw.focus()
+  }
+  toggle.onclick = () => showPreview(preview.hidden)
+  format.onclick = () => {
+    const start = raw.selectionStart,
+      end = raw.selectionEnd
+    const code = raw.value.slice(start, end)
+    const prefix =
+      (start && raw.value[start - 1] !== '\n' ? '\n' : '') + '```\n'
+    raw.setRangeText(prefix + code + '\n```\n', start, end, 'end')
+    raw.focus()
+    raw.setSelectionRange(
+      start + prefix.length,
+      start + prefix.length + code.length,
+    )
+  }
+  raw.focus()
+  if (pasted) {
+    showPreview(true)
+    toggle.focus()
+  }
   form.onkeydown = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.isComposing) {
       e.preventDefault()

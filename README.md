@@ -31,7 +31,7 @@ Use the sun or moon to switch themes. The first visit follows the device prefere
 
 Copy the passage, switch to DevRecall and paste outside a text field. Press Ctrl+Enter (⌘+Enter on Mac) to save. On mobile, choose **Save note**, paste and tap **Save**. The first nonblank line becomes the title. A topic is optional.
 
-Open **Notes** to search the full text or edit the original. Headings, inline code and fenced code blocks render in the reader. Use a text fence for diagrams. Notes are included in backups and follow the same guest or account storage rules as cards. They stay out of daily reviews. When ready, choose **Make a card** to keep the passage in view while writing a separate flashcard.
+Open **Notes** to search the full text or edit the original. Formatted chat pastes preserve headings, inline code and code blocks when the clipboard includes HTML. Plain text and older notes use automatic detection for common snippets and diagrams. Use **Preview** to check the result, or select lines and choose **Code block** to mark code explicitly. Use a text fence for diagrams. Notes are included in backups and follow the same guest or account storage rules as cards. They stay out of daily reviews. When ready, choose **Make a card** to keep the passage in view while writing a separate flashcard.
 
 ## Explain & Learn
 

@@ -1,3 +1,4 @@
+import { readPaste } from './clipboard.js'
 import { isNote } from './notes.mjs'
 import {
   noteButton,
@@ -399,7 +400,7 @@ document.addEventListener('paste', (e) => {
     e.target.closest('input,textarea,[contenteditable]')
   )
     return
-  const raw = e.clipboardData?.getData('text/plain')
+  const raw = readPaste(e.clipboardData)
   if (raw?.trim()) {
     e.preventDefault()
     quickNote(null, raw)

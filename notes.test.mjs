@@ -26,3 +26,18 @@ test('keeps fenced Python and text diagrams separate with indentation intact', (
     ],
   )
 })
+test('plain chat snippets and diagrams render without rewriting the source', () => {
+  const raw =
+    'تنظیم\n"timeout": self.configs.get("delay", 10)\nتوضیح\nA ─┐\nB ─┘\n\nPython\nCopy code\nprint(42)\n\nDone.'
+  assert.deepEqual(
+    blocks(raw).map((b) => b.language),
+    [null, 'python', null, 'text', 'python', null],
+  )
+  assert.equal(blocks(raw)[3].content, 'A ─┐\nB ─┘')
+  assert.equal(makeNote(raw, '', 'test').answer, raw)
+})
+test('keeps fenced prose literal, including nested backticks', () => {
+  assert.deepEqual(blocks('~~~~text\n```\nprint(42)\n```\n~~~~'), [
+    { language: 'text', content: '```\nprint(42)\n```' },
+  ])
+})
