@@ -1,3 +1,11 @@
+import { isNote } from './notes.mjs'
+import {
+  noteButton,
+  notesLabel,
+  noteEditor,
+  showNotes,
+  noteBody,
+} from './notes.js'
 import { learn, learnLabel } from './lesson.js'
 import { capture } from './capture.js'
 import { starter, schedule, parseDeck } from './deck.mjs'
@@ -28,9 +36,12 @@ let saved,
   search = '',
   filter = '',
   busy = false
-const topics = () => [...new Set(cards.map((c) => c.topic))].sort()
+const studyCards = () => cards.filter((c) => !isNote(c))
+const topics = () => [...new Set(studyCards().map((c) => c.topic))].sort()
 const due = () =>
-  cards.filter((c) => c.due <= Date.now()).sort((a, b) => a.due - b.due)
+  studyCards()
+    .filter((c) => c.due <= Date.now())
+    .sort((a, b) => a.due - b.due)
 const date = (time) =>
   new Date(time).toLocaleString(t('en', 'fa'), {
     month: 'short',
@@ -116,7 +127,7 @@ function chrome() {
   $('meta[name=theme-color]').content = dark() ? '#141318' : '#fdf8ff'
   $('header').innerHTML = `<div class="wrap row top">
  <button class="brand" data-action="home" dir="ltr"><img src="icon.svg" width="36" alt="">DevRecall</button>
- <nav><button data-action="home">${icon('CalendarDays')}${t('Today', 'امروز')}</button><button data-action="library">${icon('BookOpen')}${libraryLabel()}</button></nav>
+ <nav><button data-action="home">${icon('CalendarDays')}${t('Today', 'امروز')}</button><button data-action="library">${icon('BookOpen')}${libraryLabel()}</button><button data-action="notes">${icon('NotebookPen')}${notesLabel()}</button></nav>
  <div class="row tools"><button data-action="lang" title="${t('Switch to Persian', 'تغییر به انگلیسی')}">${icon('Globe')}${t('فارسی', 'EN')}</button>
  <button data-action="theme" title="${themeLabel}" aria-label="${themeLabel}">${icon(dark() ? 'Sun' : 'Moon')}</button>
  <button data-action="account" class="user" aria-label="${user}">${icon('UserRound')}<span>${user}</span></button>
@@ -130,19 +141,19 @@ function chrome() {
 const learnButton = () =>
   `<button class="capture" data-action="learn">${icon('CodeXml')}${learnLabel()}</button>`
 const captureButton = () =>
-  `<button class="capture" data-action="capture">${icon('Sparkles')}${t('From notes', 'از یادداشت')}</button>`
+  `<button class="capture" data-action="capture">${icon('Sparkles')}${t('Generate cards', 'تولید کارت')}</button>`
 function home() {
   const n = due().length
-  const next = cards.reduce((m, c) => Math.min(c.due, m), Infinity)
+  const next = studyCards().reduce((m, c) => Math.min(c.due, m), Infinity)
   app.innerHTML = `<div class="row heading"><h1>${t('Today', 'امروز')}</h1><span>${new Date().toLocaleDateString(t('en', 'fa'), { weekday: 'long', month: 'long', day: 'numeric' })}</span></div>
  <section class="hero"><small>${t('Daily review', 'مرور روزانه')}</small>
- <h2>${n ? num(n) + t(n === 1 ? ' card ready' : ' cards ready', ' کارت آمادهٔ مرور') : cards.length ? t('All caught up', 'مرور کامل شد') : t('Your first card', 'اولین کارت شما')}</h2>
- <p>${n ? t('Recall the answer, then check your work.', 'پاسخ را به یاد بیاورید و بعد آن را بررسی کنید.') : cards.length ? t('Next review · ', 'مرور بعدی · ') + date(next) : t('Save something you learned today.', 'نکته‌ای از آموخته‌های امروز را ذخیره کنید.')}</p>
+ <h2>${n ? num(n) + t(n === 1 ? ' card ready' : ' cards ready', ' کارت آمادهٔ مرور') : studyCards().length ? t('All caught up', 'مرور کامل شد') : t('Your first card', 'اولین کارت شما')}</h2>
+ <p>${n ? t('Recall the answer, then check your work.', 'پاسخ را به یاد بیاورید و بعد آن را بررسی کنید.') : studyCards().length ? t('Next review · ', 'مرور بعدی · ') + date(next) : t('Save something you learned today.', 'نکته‌ای از آموخته‌های امروز را ذخیره کنید.')}</p>
  <button class="primary" data-action="${n ? 'start' : 'add'}">${n ? t('Start review', 'شروع مرور') : add()}${arrow()}</button>${learnButton()}</section>
- <div class="row section"><h2>${t('Topics', 'موضوع‌ها')}</h2><div class="actions">${captureButton()}<button data-action="library">${t('View library', 'مشاهدهٔ کتابخانه')}${arrow()}</button></div></div>
+ <div class="row section"><h2>${t('Topics', 'موضوع‌ها')}</h2><div class="actions">${noteButton()}${captureButton()}<button data-action="library">${t('View library', 'مشاهدهٔ کتابخانه')}${arrow()}</button></div></div>
  <div class="grid">${topics()
    .map((topic) => {
-     const group = cards.filter((c) => c.topic === topic)
+     const group = studyCards().filter((c) => c.topic === topic)
      const count = group.filter((c) => c.due <= Date.now()).length
      const glyph =
        new Map([
@@ -160,7 +171,7 @@ function answer(c) {
 }
 function list() {
   $('#results').innerHTML =
-    cards
+    studyCards()
       .filter(
         (c) =>
           (!filter || filter === c.topic) &&
@@ -222,6 +233,8 @@ function render(view = page) {
   chrome()
   if (view === 'home') home()
   else if (view === 'library') library()
+  else if (view === 'notes')
+    showNotes(app, cards.filter(isNote), search, (value) => (search = value))
   else review()
 }
 function openDialog(title, content, submit) {
@@ -239,11 +252,12 @@ function openDialog(title, content, submit) {
   }
   modal.showModal()
 }
-function editor(c) {
+function editor(c, reference) {
   const visible = c ? display(c) : null
   openDialog(
     c ? t('Edit card', 'ویرایش کارت') : add(),
     `
+ ${reference ? '<div class="reference">' + noteBody(reference) + '</div>' : ''}
  <label>${t('Topic', 'موضوع')}<input name="topic" dir="auto" required maxlength="45" list="topics" placeholder="Python"></label>
  <datalist id="topics">${options()}</datalist>
  <label>${t('Question', 'پرسش')}<textarea name="question" dir="auto" required rows="2" maxlength="1500"></textarea></label>
@@ -277,7 +291,12 @@ function editor(c) {
   )
   for (const k of ['topic', 'question', 'answer', 'code'])
     $('form').elements[k].value =
-      visible?.[k] ?? (k === 'topic' && page === 'library' ? filter : '')
+      visible?.[k] ??
+      (k === 'topic' && reference && reference.topic !== 'Notes'
+        ? reference.topic
+        : k === 'topic' && page === 'library'
+          ? filter
+          : '')
 }
 function auth(create = false) {
   if (account)
@@ -346,12 +365,62 @@ function reset() {
   filter = search = ''
   render('home')
 }
+function quickNote(item, raw) {
+  noteEditor(
+    openDialog,
+    async (note) => {
+      const next = item
+        ? cards.map((c) => (c === item ? note : c))
+        : [note, ...cards]
+      if (!(await save(next))) return
+      modal.close()
+      if (page === 'notes') {
+        search = ''
+        render()
+        if (item)
+          document.querySelector('[data-card="' + item.id + '"]').open = true
+      }
+      const status = document.createElement('div')
+      status.className = 'toast'
+      status.setAttribute('role', 'status')
+      status.textContent = t('Saved to Notes', 'در یادداشت‌ها ذخیره شد')
+      document.querySelector('.toast')?.remove()
+      document.body.append(status)
+      setTimeout(() => status.remove(), 2600)
+    },
+    item,
+    raw,
+  )
+}
+document.addEventListener('paste', (e) => {
+  if (
+    busy ||
+    modal.open ||
+    e.target.closest('input,textarea,[contenteditable]')
+  )
+    return
+  const raw = e.clipboardData?.getData('text/plain')
+  if (raw?.trim()) {
+    e.preventDefault()
+    quickNote(null, raw)
+  }
+})
 document.addEventListener('click', async (e) => {
   const button = e.target.closest('[data-action]')
   if (!button || busy) return
   const { action, id, topic } = button.dataset
   const c = cards.find((item) => item.id === id)
   switch (action) {
+    case 'notes':
+      search = filter = ''
+      render('notes')
+      break
+    case 'note':
+      quickNote(c)
+      break
+    case 'from-note':
+      editor(null, c)
+      break
     case 'learn':
     case 'capture':
       ;(action === 'learn' ? learn : capture)({
@@ -359,6 +428,7 @@ document.addEventListener('click', async (e) => {
         openDialog,
         api,
         account,
+        quickNote,
         saveCards: async (drafts) => {
           if (await save([...drafts, ...cards])) {
             modal.close()
@@ -445,10 +515,12 @@ document.addEventListener('click', async (e) => {
     case 'delete':
       if (
         confirm(
-          t(
-            'Delete this card and its schedule?',
-            'این کارت و برنامهٔ مرور آن حذف شود؟',
-          ),
+          isNote(c)
+            ? t('Delete this note?', 'این یادداشت حذف شود؟')
+            : t(
+                'Delete this card and its schedule?',
+                'این کارت و برنامهٔ مرور آن حذف شود؟',
+              ),
         ) &&
         (await save(cards.filter((item) => item !== c)))
       )
@@ -479,8 +551,12 @@ $('#file').onchange = async (e) => {
     if (
       confirm(
         t(
-          'Replace this entire deck with ' + deck.length + ' imported cards?',
-          'همهٔ کارت‌ها با ' + num(deck.length) + ' کارت واردشده جایگزین شوند؟',
+          'Replace all cards and notes with ' +
+            deck.length +
+            ' imported items?',
+          'همهٔ کارت‌ها و یادداشت‌ها با ' +
+            num(deck.length) +
+            ' مورد واردشده جایگزین شوند؟',
         ),
       ) &&
       (await save(deck))

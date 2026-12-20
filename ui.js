@@ -1,5 +1,6 @@
 import {
   Sparkles,
+  NotebookPen,
   Sun,
   Moon,
   BookOpen,
@@ -42,6 +43,7 @@ import { starter } from './deck.mjs'
 
 const icons = {
   Sparkles,
+  NotebookPen,
   Sun,
   Moon,
   BookOpen,
@@ -178,9 +180,11 @@ export function snippet(c) {
   let lang = c.topic.toLowerCase().trim()
   if (['shell', 'git', 'terminal'].includes(lang)) lang = 'bash'
   if (!hljs.getLanguage(lang)) lang = undefined
-  const out = lang
-    ? hljs.highlight(c.code, { language: lang })
-    : hljs.highlightAuto(c.code)
+  const out = ['text', 'plaintext', 'txt'].includes(c.topic.toLowerCase())
+    ? { language: 'text', value: esc(c.code) }
+    : lang
+      ? hljs.highlight(c.code, { language: lang })
+      : hljs.highlightAuto(c.code)
   const value = out.value
     .replace(/^(git)(?= )/gm, '<span class="hljs-built_in">git</span>')
     .replace(

@@ -27,6 +27,12 @@ Use the sun or moon to switch themes. The first visit follows the device prefere
 2. Recall an answer before revealing it. Forgot schedules a retry in ten minutes. Hard, Good and Easy start at one, two or four days. Subsequent intervals grow by 1.2×, 2.5× or 4× with rounding and a one-year cap.
 3. Search, filter, edit and delete cards in Library.
 
+## Save a passage while reading
+
+Copy the passage, switch to DevRecall and paste outside a text field. Press Ctrl+Enter (⌘+Enter on Mac) to save. On mobile, choose **Save note**, paste and tap **Save**. The first nonblank line becomes the title. A topic is optional.
+
+Open **Notes** to search the full text or edit the original. Headings, inline code and fenced code blocks render in the reader. Use a text fence for diagrams. Notes are included in backups and follow the same guest or account storage rules as cards. They stay out of daily reviews. When ready, choose **Make a card** to keep the passage in view while writing a separate flashcard.
+
 ## Explain & Learn
 
 Choose **Explain & Learn** on Today or Library. Paste a Python snippet (up to 5,000 characters) or select **Try deep_get()**, then **Explain**. Read the walkthrough and worked example, open an exercise to reveal its solution, and choose **Review drafts**. Edit or deselect cards and exercises before saving. Exercises join the ordinary review queue with answers hidden.
@@ -37,7 +43,7 @@ For other languages or more contextual explanations, configure Ollama as describ
 
 ## Make cards from notes
 
-Choose **From notes** on Today or Library. Try the built-in example or paste 1–12 pairs with Q: and A: labels. User: and Assistant: work too, as do پرسش: and پاسخ:. Use a separate line for each label. Wrap code in triple backticks to keep indentation and syntax highlighting.
+Choose **Generate cards** on Today or Library. Try the built-in example or paste 1–12 pairs with Q: and A: labels. User: and Assistant: work too, as do پرسش: and پاسخ:. Use a separate line for each label. Wrap code in triple backticks to keep indentation and syntax highlighting.
 
 ~~~text
 Q: What does match.end() return?

@@ -756,3 +756,92 @@ dialog:has(.notice):has([name='code']) {
     bottom: -18px;
   }
 }
+nav button {
+  padding-inline: 13px;
+}
+dialog:has([name='raw']),
+dialog:has(.reference) {
+  width: min(740px, 96vw);
+}
+textarea[name='raw'] {
+  unicode-bidi: plaintext;
+  line-height: 1.75;
+  resize: vertical;
+}
+kbd {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.noteBody p,
+.noteBody h3 {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.85;
+}
+.noteBody p code {
+  background: var(--high);
+  padding: 2px 6px;
+  border-radius: 6px;
+  unicode-bidi: isolate;
+}
+.noteBody .snippet pre {
+  font-family: 'DejaVu Sans Mono', monospace;
+  line-height: 1.45;
+  white-space: pre;
+  overflow: auto;
+}
+.noteBody .snippet code {
+  font-family: inherit;
+}
+.empty {
+  margin-block: 28px;
+  color: var(--muted);
+}
+.reference {
+  max-height: 30vh;
+  overflow: auto;
+  padding: 12px;
+  background: var(--surface);
+  border-radius: 16px;
+}
+.toast {
+  position: fixed;
+  bottom: 30px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 14px 22px;
+  border-radius: 14px;
+  z-index: 5;
+}
+[dir='rtl'] .toast {
+  transform: translateX(50%);
+}
+@media (max-width: 680px) {
+  nav button {
+    padding: 0 4px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .section .actions {
+    gap: 2px;
+  }
+  .section .actions button {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 480px) {
+  .section .actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .section .actions button {
+    font-size: 13px;
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .section .actions button:last-child svg {
+    display: none;
+  }
+}

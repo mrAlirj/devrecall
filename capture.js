@@ -2,7 +2,7 @@ import { extractDrafts, validateDrafts } from './drafts.mjs'
 import { t, esc, num, icon } from './ui.js'
 
 export function capture(
-  { modal, openDialog, api, account, saveCards },
+  { modal, openDialog, api, account, quickNote, saveCards },
   lesson,
 ) {
   let source = '',
@@ -21,6 +21,7 @@ export function capture(
  <p>${t('Paste up to 12 Q&A pairs or a User: / Assistant: transcript. Wrap answer code in triple backticks.', 'حداکثر ۱۲ جفت پرسش و پاسخ یا گفت‌وگوی کاربر و دستیار را وارد کنید. کد پاسخ را بین سه بک‌تیک قرار دهید.')}</p>
  <label>${t('Topic (optional)', 'موضوع (اختیاری)')}<input name="topic" maxlength="45" dir="auto" placeholder="Python" value="${esc(topic)}"></label>
  <label>${t('Notes or conversation', 'یادداشت یا گفت‌وگو')}<textarea name="source" required maxlength="12000" rows="8" dir="auto" placeholder="${esc(sample)}">${esc(source)}</textarea></label>
+ <button type="button" class="plainNote">${t('Save as a note instead', 'ذخیره به‌صورت یادداشت')}</button>
  <button type="button" class="sample">${t('Try an example', 'مشاهدهٔ نمونه')}</button>
  <label class="choice" hidden><input type="checkbox" name="ai">${t('Use Ollama for free-form notes', 'استفاده از Ollama برای متن آزاد')}</label>
  <p class="notice"></p>
@@ -53,6 +54,10 @@ export function capture(
       },
     )
     const form = modal.querySelector('form')
+    form.querySelector('.plainNote').onclick = () => {
+      quickNote(null, form.elements.source.value)
+      modal.querySelector('[name=topic]').value = form.elements.topic.value
+    }
     const box = form.elements.ai
     function notice() {
       form.querySelector('.notice').textContent = box.checked
